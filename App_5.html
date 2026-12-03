@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kitap Okuyorum · Kitap Talebi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/*
+VOICE: cheerful children's-reading brand for parents; calm, efficient control room for the admin.
+IDEA: a library request slip that travels: filled in by the family, stamped by the team.
+PICTURE: user side = a big friendly stepper card; admin side = stat tiles + a stack of slips with a side drawer.
+COLOUR and TYPE: Kitap Okuyorum orange #ee8a48 + purple #6c4ef2 on white; Baloo 2 headings (rounded, like the logo), Nunito body.
+LAYOUT: single column app shell up to 760px for users; 1180px workspace for admin, drawer on the right.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#fff8f2,#14121c);--ink:light-dark(#2a2340,#efeaf8);--mute:light-dark(#6d6585,#a9a2bf);
+--card:light-dark(#ffffff,#1d1a2a);--line:light-dark(#efe4da,#2f2b42);--soft:light-dark(#fff1e6,#251f30);
+--or:#ee8a48;--ord:light-dark(#c9621f,#ffab73);--pu:light-dark(#6c4ef2,#a796ff);--pus:light-dark(#f1edff,#25204a);
+--ok:light-dark(#1d7a46,#62d394);--no:light-dark(#c0362c,#ff8f86);--wait:light-dark(#9a6a00,#f5c451);--info:light-dark(#2f5fc4,#93b4ff);
+--sh:0 1px 2px rgba(42,35,64,.06),0 12px 32px -16px rgba(42,35,64,.28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pu);outline-offset:2px}
+[hidden]{display:none!important}
+.pv{position:sticky;top:0;z-index:30;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;background:#2a2340;color:#fff;padding:8px 12px;font-size:14px}
+.pv button{border:1px solid #fff6;background:transparent;color:#fff;border-radius:99px;padding:6px 14px;cursor:pointer;min-height:36px}
+.pv button[aria-pressed=true]{background:#fff;color:#2a2340}
+/* ---------- user ---------- */
+.hero{background:#fff;border-bottom:5px solid var(--or);padding:18px 16px 0}
+.hero .in{max-width:760px;margin:0 auto;text-align:center}
+.hero img{width:clamp(190px,46vw,300px);height:auto;display:block;margin:0 auto 6px}
+.hero h1{font-size:clamp(26px,4.6vw,38px);color:#2a2340}
+.hero p{color:#5b5470;margin:4px auto 14px;max-width:52ch}
+.tabs{display:inline-flex;background:#f5eee8;border-radius:16px 16px 0 0;padding:6px 6px 0;gap:4px}
+.tabs button{border:0;background:transparent;color:#5b5470;font-weight:800;padding:12px 20px;border-radius:12px 12px 0 0;cursor:pointer;min-height:46px}
+.tabs button[aria-selected=true]{background:var(--or);color:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 56px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);padding:clamp(18px,4vw,34px)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 26px;padding:0;list-style:none;counter-reset:s}
+.steps li{position:relative;text-align:center;font-weight:700;font-size:14px;color:var(--mute);padding-top:44px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;top:0;left:50%;translate:-50% 0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--mute);font-family:"Baloo 2";font-size:18px;z-index:1}
+.steps li::after{content:"";position:absolute;top:17px;left:calc(50% + 22px);right:calc(-50% + 22px);height:3px;background:var(--line);border-radius:3px}
+.steps li:last-child::after{display:none}
+.steps li.on{color:var(--ink)}.steps li.on::before{background:var(--or);color:#fff}
+.steps li.done::before{background:var(--pu);color:#fff;content:"✓"}.steps li.done::after{background:var(--pu)}
+.pane h2{font-size:26px;margin-bottom:4px}.pane>p{margin:0 0 18px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.full{grid-column:1/-1}
+label{display:block;font-weight:800;font-size:15px;margin-bottom:6px}
+.opt{font-weight:600;color:var(--mute)}.req{color:var(--no)}
+input[type=text],input[type=email],input[type=tel],input[type=password],input[type=search],select,textarea{width:100%;font-size:16px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:11px 14px;min-height:50px;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--pu);outline:none}
+.bad{border-color:var(--no)!important}
+textarea{min-height:100px;resize:vertical}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills button{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer;min-height:46px}
+.pills button[aria-pressed=true]{border-color:var(--pu);background:var(--pus);color:var(--pu)}
+.toggle{display:flex;gap:12px;align-items:center;background:var(--pus);border-radius:14px;padding:14px;font-weight:700;cursor:pointer}
+.toggle input{width:24px;height:24px;accent-color:var(--pu);flex:none;margin:0}
+.drop{border:3px dashed var(--or);border-radius:18px;padding:30px 16px;text-align:center;background:var(--soft);cursor:pointer;transition:background .15s}
+.drop.over{background:light-dark(#ffe3cf,#3a2a22)}
+.drop .big{font-family:"Baloo 2";font-size:22px;font-weight:700;display:block}
+.drop svg{width:52px;height:52px;margin-bottom:6px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:14px}
+.th{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.th img,.th .pdf{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
+.pdf{display:grid;place-items:center;background:linear-gradient(160deg,#f6d2d0,#e68a84);color:#fff;font-family:"Baloo 2";font-size:26px;font-weight:800}
+.th span{display:block;font-size:12px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th button{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px;cursor:pointer}
+.summary{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:18px;font-size:15px}
+.summary b{font-family:"Baloo 2";font-size:18px;display:block}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:12px 24px;min-height:50px;font-weight:800;cursor:pointer;background:var(--or);color:#fff;font-size:16px;box-shadow:0 4px 0 var(--ord)}
+.btn:active{translate:0 2px;box-shadow:0 2px 0 var(--ord)}
+.btn.pu{background:var(--pu);box-shadow:0 4px 0 light-dark(#4b31c4,#7a66e0);color:light-dark(#fff,#16112e)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn[disabled]{opacity:.55;cursor:wait}
+.err{background:light-dark(#fde7e5,#3b1a18);color:var(--no);border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:16px}
+.done{text-align:center;padding:10px 0}
+.done svg{width:120px;height:120px}
+.code{display:inline-flex;align-items:center;gap:10px;font-family:"Baloo 2";font-size:clamp(26px,6vw,38px);font-weight:800;letter-spacing:.04em;background:var(--pus);color:var(--pu);border-radius:16px;padding:8px 18px;margin:10px 0}
+.code button{font:700 14px Nunito;border:0;background:var(--pu);color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;min-height:40px}
+.muted{color:var(--mute)}.small{font-size:14px}
+.result{margin-top:22px}
+.contact{text-align:center;color:var(--mute);font-size:15px;margin-top:22px}
+.contact a{color:var(--pu);font-weight:700}
+/* ---------- status ---------- */
+.st{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-weight:800;font-size:13px;white-space:nowrap}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st-Bekliyor{color:var(--wait);background:light-dark(#fff4d6,#3a3016)}
+.st-İnceleniyor{color:var(--info);background:light-dark(#e3ecff,#1b2747)}
+.st-Onaylandı,.st-Eklendi{color:var(--ok);background:light-dark(#dff5e8,#15301f)}
+.st-Reddedildi{color:var(--no);background:light-dark(#fde5e2,#3b1a18)}
+.fb{border-left:5px solid var(--pu);background:var(--pus);border-radius:0 14px 14px 0;padding:12px 16px;margin-top:14px;white-space:pre-wrap}
+/* ---------- admin ---------- */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(circle at 20% 10%,light-dark(#ffe7d4,#2a1f2a),transparent 45%),radial-gradient(circle at 90% 90%,light-dark(#ece6ff,#211d3d),transparent 45%),var(--bg)}
+.login .card{width:min(420px,100%);text-align:center}
+.login img{width:220px;max-width:70%;height:auto;margin:0 auto 6px;display:block}
+.login form{text-align:left;display:grid;gap:14px;margin-top:18px}
+.bar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:4px solid var(--or);padding:10px max(3vw,14px)}
+.bar .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar img{height:44px;width:auto}
+.bar h1{font-size:22px;color:#2a2340;flex:1}
+.bar .btn{min-height:42px;padding:8px 16px;font-size:15px}
+.ws{max-width:1180px;margin:0 auto;padding:22px max(3vw,14px) 60px}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.tile{border:2px solid transparent;background:var(--card);border-radius:18px;padding:14px 16px;text-align:left;cursor:pointer;box-shadow:var(--sh)}
+.tile b{display:block;font-family:"Baloo 2";font-size:clamp(28px,3.4vw,40px);line-height:1}
+.tile span{font-weight:700;font-size:14px;color:var(--mute)}
+.tile[aria-pressed=true]{border-color:var(--pu)}
+.tile.t-Bekliyor b{color:var(--wait)}.tile.t-İnceleniyor b{color:var(--info)}.tile.t-Onaylandı b,.tile.t-Eklendi b{color:var(--ok)}.tile.t-Reddedildi b{color:var(--no)}
+.tools{display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.tools input{flex:1 1 260px}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:56px minmax(0,1.6fr) minmax(0,1.2fr) minmax(0,.9fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;cursor:pointer;text-align:left;width:100%;box-shadow:0 1px 0 var(--line)}
+.row:hover{border-color:var(--pu)}
+.row .cv{width:56px;height:72px;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-family:"Baloo 2";font-weight:800;color:var(--ord);font-size:22px}
+.row h3{font-size:19px}
+.row .sub{color:var(--mute);font-size:14px}
+.row .when{color:var(--mute);font-size:14px;white-space:nowrap}
+.empty{text-align:center;color:var(--mute);padding:50px 16px;background:var(--card);border-radius:18px;border:1px dashed var(--line)}
+.scrim{position:fixed;inset:0;background:#120e1f88;z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--card);z-index:41;overflow-y:auto;box-shadow:-20px 0 40px -20px #0006;padding:0 0 30px;animation:slide .22s ease-out}
+@keyframes slide{from{translate:40px 0;opacity:.4}}
+.dh{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);padding:16px 22px;display:flex;gap:12px;align-items:flex-start;z-index:1}
+.dh h2{font-size:26px;flex:1}
+.x{border:0;background:var(--soft);width:44px;height:44px;border-radius:12px;font-size:22px;cursor:pointer;flex:none}
+.db{padding:18px 22px}
+dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 14px;margin:0 0 16px}
+dt{color:var(--mute);font-weight:700;font-size:14px}dd{margin:0;overflow-wrap:anywhere}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.fl{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-decoration:none;color:var(--ink);font-weight:700;font-size:14px;max-width:100%}
+.fl i{font-style:normal;background:var(--or);color:#fff;border-radius:6px;padding:2px 6px;font-size:11px}
+.fl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.decide{background:var(--soft);border-radius:18px;padding:18px;margin-top:10px}
+.decide h3{font-size:20px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}
+.sec{display:flex;gap:4px;background:#f5eee8;border-radius:14px;padding:4px;flex:1;max-width:420px}
+.sec button{flex:1;border:0;background:transparent;border-radius:10px;padding:9px 12px;font-weight:800;color:#5b5470;cursor:pointer;min-height:42px;white-space:nowrap}
+.sec button[aria-pressed=true]{background:var(--pu);color:#fff}
+.sec .n{display:inline-block;margin-left:6px;background:var(--or);color:#fff;border-radius:99px;padding:0 7px;font-size:12px}
+.blk{border-top:1px dashed var(--line);padding-top:18px;margin-top:20px}
+.blk h3{font-size:20px;margin-bottom:10px}
+.cta{background:linear-gradient(135deg,var(--pus),var(--soft));border-radius:18px;padding:18px;margin-top:22px;text-align:left;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.cta p{margin:0;flex:1 1 240px}.cta b{font-family:"Baloo 2";font-size:20px;display:block}
+.hint{font-size:13px;color:var(--mute);margin:-2px 0 8px;font-weight:600}
+.tile.t-Yeni b{color:var(--wait)}.tile.t-Görüşülecek b{color:var(--info)}.tile.t-Kabul b{color:var(--ok)}.tile.t-Uygun b{color:var(--no)}
+.st-Yeni{color:var(--wait);background:light-dark(#fff4d6,#3a3016)}
+.st-Görüşülecek{color:var(--info);background:light-dark(#e3ecff,#1b2747)}
+.st-Kabul{color:var(--ok);background:light-dark(#dff5e8,#15301f)}
+.st-Uygun{color:var(--no);background:light-dark(#fde5e2,#3b1a18)}
+.lang{display:inline-flex;background:#f5eee8;border-radius:99px;padding:3px;gap:2px;flex:none}
+.lang button{border:0;background:transparent;border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px;color:#5b5470;cursor:pointer;min-height:34px}
+.lang button[aria-pressed=true]{background:#2a2340;color:#fff}
+.hero .lang{position:absolute;top:12px;right:max(12px,3vw)}.hero{position:relative}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:#2a2340;color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;z-index:60;box-shadow:var(--sh)}
+@media(max-width:900px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.row{grid-template-columns:48px minmax(0,1fr) auto}.row .c3,.row .when{display:none}.row .cv{width:48px;height:62px}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.sec{order:3;max-width:none;flex-basis:100%}.steps li{font-size:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:6px}.bar h1{font-size:18px}.tabs button{padding:12px 14px}}
+@media(prefers-reduced-motion:reduce){.drawer{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="pv" id="pv" hidden>Önizleme · örnek verilerle
+  <button data-pv="user" aria-pressed="true">Kullanıcı ekranı</button>
+  <button data-pv="admin" aria-pressed="false">Yönetim paneli</button>
+</div>
+
+<!-- ================= USER ================= -->
+<div id="userApp" hidden>
+  <header class="hero"><div class="lang" role="group" aria-label="Dil / Language"><button type="button" data-lang="tr" aria-pressed="true">TR</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div><div class="in">
+    <img src="<?!= include('Logo') ?>" alt="Kitap Okuyorum" width="934" height="380">
+    <h1>Okuma Zamanı'na kitap önerin</h1>
+    <p>Homeschool ve haftasonu okulları için: kitabı gönderin, sorularının hazırlanmasını isteyin, kararımızı takip edin.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="form">Kitap öner</button>
+      <button role="tab" aria-selected="false" data-tab="look">Talebimi sorgula</button>
+      <button role="tab" aria-selected="false" data-tab="work">Bizimle çalışın</button>
+    </div>
+  </div></header>
+
+  <main class="wrap">
+    <section id="t-form" class="card">
+      <form id="form" novalidate>
+        <ol class="steps" id="steps"><li class="on">Bilgileriniz</li><li>Kitap</li><li>Dosya ve gönder</li></ol>
+        <div id="fErr"></div>
+
+        <div class="pane" data-step="0">
+          <h2>Sizi tanıyalım</h2><p>Kararımızı bu bilgilerle size ileteceğiz.</p>
+          <div class="grid">
+            <div class="full"><label for="region">Katıldığınız bölge <span class="req">*</span></label><input type="text" id="region" placeholder="ör. New Jersey, Houston, İstanbul" required></div>
+            <div><label for="name">Ad <span class="req">*</span></label><input type="text" id="name" autocomplete="given-name" required></div>
+            <div><label for="surname">Soyad <span class="req">*</span></label><input type="text" id="surname" autocomplete="family-name" required></div>
+            <div><label for="email">E-posta <span class="req">*</span></label><input type="email" id="email" autocomplete="email" required></div>
+            <div><label for="phone">Telefon <span class="req">*</span></label><input type="tel" id="phone" autocomplete="tel" placeholder="+1 555 123 4567" required></div>
+            <div class="full"><label>Kurum türü <span class="req">*</span></label>
+              <div class="pills" id="orgType" data-val=""><button type="button" aria-pressed="false">Homeschool</button><button type="button" aria-pressed="false">Haftasonu okulu</button><button type="button" aria-pressed="false">Diğer</button></div></div>
+            <div class="full"><label for="org">Kurum / grup adı <span class="opt">(isteğe bağlı)</span></label><input type="text" id="org"></div>
+          </div>
+        </div>
+
+        <div class="pane" data-step="1" hidden>
+          <h2>Hangi kitap?</h2><p>Kitabı tanıyabilmemiz için birkaç bilgi.</p>
+          <div class="grid">
+            <div class="full"><label for="title">Kitabın adı <span class="req">*</span></label><input type="text" id="title" required></div>
+            <div><label for="author">Yazar <span class="req">*</span></label><input type="text" id="author" required></div>
+            <div><label for="pub">Yayınevi <span class="opt">(isteğe bağlı)</span></label><input type="text" id="pub"></div>
+            <div class="full"><label>Yaş grubu / sınıf <span class="req">*</span></label>
+              <div class="pills" id="age" data-val=""><button type="button" aria-pressed="false">Okul öncesi (4–6)</button><button type="button" aria-pressed="false">1.–2. sınıf</button><button type="button" aria-pressed="false">3.–4. sınıf</button><button type="button" aria-pressed="false">5.–6. sınıf</button><button type="button" aria-pressed="false">7.–8. sınıf</button><button type="button" aria-pressed="false">Lise</button></div></div>
+            <div><label for="isbn">ISBN <span class="opt">(isteğe bağlı)</span></label><input type="text" id="isbn" inputmode="numeric"></div>
+            <div class="full"><label class="toggle"><input type="checkbox" id="wantQ" checked> Okuma anlama sorularının hazırlanıp eklenmesini istiyorum</label></div>
+            <div class="full"><label for="note">Notunuz <span class="opt">(neden bu kitap, hangi bölümler…)</span></label><textarea id="note"></textarea></div>
+          </div>
+        </div>
+
+        <div class="pane" data-step="2" hidden>
+          <h2>Kapak resmi veya PDF</h2><p>Kitabın kapağının fotoğrafını ya da PDF'ini ekleyin.</p>
+          <div class="drop" id="drop" tabindex="0" role="button">
+            <svg viewBox="0 0 52 52" aria-hidden="true"><rect x="9" y="6" width="28" height="38" rx="4" fill="#6c4ef2"/><rect x="15" y="10" width="28" height="38" rx="4" fill="#ee8a48"/><path d="M29 22v16M22 29l7-7 7 7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="big">Dosya seçin ya da sürükleyin</span>
+            <span class="muted small">JPG, PNG veya PDF · dosya başına 10 MB · en çok 5 dosya</span>
+          </div>
+          <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
+          <div class="thumbs" id="thumbs"></div>
+          <div class="summary" id="sum"></div>
+        </div>
+
+        <div class="nav">
+          <button type="button" class="btn ghost" id="back" hidden>← Geri</button><span></span>
+          <button type="submit" class="btn" id="next">İleri →</button>
+        </div>
+      </form>
+
+      <div id="done" class="done" hidden>
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#f1edff"/><rect x="30" y="34" width="38" height="52" rx="5" fill="#6c4ef2"/><rect x="38" y="30" width="38" height="52" rx="5" fill="#ee8a48"/><circle cx="82" cy="78" r="20" fill="#1d7a46"/><path d="M73 78l6 6 12-12" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h2 style="font-size:30px;margin-top:8px">Talebiniz alındı!</h2>
+        <p class="muted">Talep numaranız:</p>
+        <div class="code"><span id="code"></span><button type="button" id="copy">Kopyala</button></div>
+        <p>Onay e-postası <b id="doneMail"></b> adresine gönderildi. Kararımızı <b>info@kitapokuyorum.org</b> adresinden e-postayla bildireceğiz; dilediğiniz zaman “Talebimi sorgula” sekmesinden de bakabilirsiniz.</p>
+        <button type="button" class="btn pu" id="again">Yeni kitap öner</button>
+        <div class="cta"><p><b>Bizimle çalışmak ister misiniz?</b>Soru hazırlama, kitap inceleme ve okuma etkinliklerinde gönüllü ekibimize katılabilirsiniz.</p><button type="button" class="btn" data-goto="work">Başvur</button></div>
+      </div>
+    </section>
+
+    <section id="t-look" class="card" hidden>
+      <div class="pane">
+        <h2>Talebimi sorgula</h2><p>Talep numaranızı ve formda yazdığınız e-postayı girin.</p>
+        <form id="look" class="grid" novalidate>
+          <div><label for="lId">Talep numarası</label><input type="text" id="lId" placeholder="KT-261201-ABCD" autocapitalize="characters"></div>
+          <div><label for="lMail">E-posta</label><input type="email" id="lMail" autocomplete="email"></div>
+          <div class="full"><button class="btn pu" id="lBtn">Sorgula</button></div>
+        </form>
+        <div id="lOut" class="result"></div>
+      </div>
+    </section>
+
+    <section id="t-work" class="card" hidden>
+      <form id="wf" class="pane" novalidate>
+        <div id="wForm">
+        <h2>Bizimle çalışmak ister misiniz?</h2>
+        <p>Kitap Okuyorum ekibine gönüllü olarak katılmak isteyenler için kısa bir başvuru. Birkaç soruyla sizi tanımak istiyoruz.</p>
+        <div id="wErr"></div>
+        <div class="grid">
+          <div><label for="wName">Ad <span class="req">*</span></label><input type="text" id="wName" autocomplete="given-name"></div>
+          <div><label for="wSurname">Soyad <span class="req">*</span></label><input type="text" id="wSurname" autocomplete="family-name"></div>
+          <div><label for="wEmail">E-posta <span class="req">*</span></label><input type="email" id="wEmail" autocomplete="email"></div>
+          <div><label for="wPhone">Telefon <span class="req">*</span></label><input type="tel" id="wPhone" autocomplete="tel" placeholder="+1 555 123 4567"></div>
+          <div class="full"><label for="wRegion">Bölge <span class="req">*</span></label><input type="text" id="wRegion" placeholder="ör. New Jersey, Houston, İstanbul"></div>
+        </div>
+
+        <div class="blk"><h3>Müsaitlik</h3>
+          <div class="grid">
+            <div class="full"><label>Hangi günler müsaitsiniz? <span class="req">*</span></label><p class="hint">Birden fazla seçebilirsiniz.</p>
+              <div class="pills" id="wDays" data-multi="1" data-val=""><button type="button" aria-pressed="false">Pazartesi</button><button type="button" aria-pressed="false">Salı</button><button type="button" aria-pressed="false">Çarşamba</button><button type="button" aria-pressed="false">Perşembe</button><button type="button" aria-pressed="false">Cuma</button><button type="button" aria-pressed="false">Cumartesi</button><button type="button" aria-pressed="false">Pazar</button></div></div>
+            <div class="full"><label>Hangi saatler? <span class="req">*</span></label>
+              <div class="pills" id="wTimes" data-multi="1" data-val=""><button type="button" aria-pressed="false">Sabah</button><button type="button" aria-pressed="false">Öğleden sonra</button><button type="button" aria-pressed="false">Akşam</button></div></div>
+            <div class="full"><label>Haftada ne kadar zaman ayırabilirsiniz? <span class="req">*</span></label>
+              <div class="pills" id="wHours" data-val=""><button type="button" aria-pressed="false">1–2 saat</button><button type="button" aria-pressed="false">3–5 saat</button><button type="button" aria-pressed="false">6–10 saat</button><button type="button" aria-pressed="false">10 saatten fazla</button></div></div>
+          </div>
+        </div>
+
+        <div class="blk"><h3>Geçmişiniz</h3>
+          <div class="grid">
+            <div class="full"><label>Kendinizi nasıl tanımlarsınız? <span class="req">*</span></label>
+              <div class="pills" id="wRole" data-val=""><button type="button" aria-pressed="false">Öğretmen</button><button type="button" aria-pressed="false">Veli</button><button type="button" aria-pressed="false">Eğitimci / akademisyen</button><button type="button" aria-pressed="false">Üniversite öğrencisi</button><button type="button" aria-pressed="false">Diğer</button></div></div>
+            <div class="full"><label for="wBg">Eğitiminiz ve deneyiminiz <span class="req">*</span></label><p class="hint">Mesleğiniz, çocuklarla ya da kitaplarla ilgili çalışmalarınız, gönüllü deneyimleriniz…</p><textarea id="wBg"></textarea></div>
+          </div>
+        </div>
+
+        <div class="blk"><h3>Kitap Okuyorum ile tecrübeniz</h3>
+          <div class="grid">
+            <div class="full"><label>Kitap Okuyorum'u ne sıklıkla kullanıyorsunuz? <span class="req">*</span></label>
+              <div class="pills" id="wUsage" data-val=""><button type="button" aria-pressed="false">Her gün</button><button type="button" aria-pressed="false">Haftada birkaç kez</button><button type="button" aria-pressed="false">Ayda birkaç kez</button><button type="button" aria-pressed="false">Nadiren</button><button type="button" aria-pressed="false">Hiç kullanmadım</button></div></div>
+            <div class="full"><label>Sisteme ne kadar hakimsiniz? <span class="req">*</span></label>
+              <div class="pills" id="wSkill" data-val=""><button type="button" aria-pressed="false">Çok iyi, her bölümünü biliyorum</button><button type="button" aria-pressed="false">İyi</button><button type="button" aria-pressed="false">Orta</button><button type="button" aria-pressed="false">Yeni başlıyorum</button></div></div>
+          </div>
+        </div>
+
+        <div class="blk"><h3>Ekip çalışması</h3>
+          <div class="grid">
+            <div class="full"><label>Düzenli istişare toplantılarımıza katılabilir misiniz? <span class="req">*</span></label>
+              <div class="pills" id="wMeet" data-val=""><button type="button" aria-pressed="false">Evet, düzenli katılabilirim</button><button type="button" aria-pressed="false">Ara sıra katılabilirim</button><button type="button" aria-pressed="false">Hayır, katılamam</button></div></div>
+            <div class="full"><label>Hangi alanlarda katkı sağlamak istersiniz? <span class="opt">(isteğe bağlı)</span></label>
+              <div class="pills" id="wAreas" data-multi="1" data-val=""><button type="button" aria-pressed="false">Soru hazırlama</button><button type="button" aria-pressed="false">Kitap inceleme</button><button type="button" aria-pressed="false">Okuma etkinlikleri</button><button type="button" aria-pressed="false">Teknik destek</button><button type="button" aria-pressed="false">Tanıtım / sosyal medya</button></div></div>
+            <div class="full"><label for="wNote">Eklemek istedikleriniz <span class="opt">(isteğe bağlı)</span></label><textarea id="wNote"></textarea></div>
+          </div>
+        </div>
+        <div class="nav"><span></span><button class="btn" id="wBtn">Başvuruyu gönder</button></div>
+        </div>
+        <div id="wDone" class="done" hidden>
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#fff1e6"/><circle cx="46" cy="50" r="13" fill="#ee8a48"/><circle cx="76" cy="50" r="13" fill="#6c4ef2"/><path d="M24 92c2-16 12-24 22-24s20 8 22 24M54 92c2-16 12-24 22-24s20 8 22 24" fill="none" stroke="#2a2340" stroke-width="5" stroke-linecap="round"/></svg>
+          <h2 style="font-size:30px;margin-top:8px">Başvurunuz alındı!</h2>
+          <p class="muted">Başvuru numaranız:</p>
+          <div class="code"><span id="wCode"></span></div>
+          <p>İlginiz için çok teşekkür ederiz. Başvurunuzu inceleyip <b>info@kitapokuyorum.org</b> adresinden size dönüş yapacağız.</p>
+        </div>
+      </form>
+    </section>
+    <p class="contact">Sorularınız için: <a href="mailto:info@kitapokuyorum.org">info@kitapokuyorum.org</a></p>
+  </main>
+</div>
+
+<!-- ================= ADMIN ================= -->
+<div id="adminApp" hidden>
+  <div class="login" id="login">
+    <div class="card">
+      <img src="<?!= include('Logo') ?>" alt="Kitap Okuyorum" width="934" height="380">
+      <div style="margin-bottom:8px"><div class="lang" role="group" aria-label="Dil / Language"><button type="button" data-lang="tr" aria-pressed="true">TR</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div></div>
+      <h1 style="font-size:28px">Yönetim paneli</h1>
+      <p class="muted" id="pvHint" hidden>Önizleme: herhangi bir kullanıcı adı ve şifreyle girebilirsiniz.</p>
+      <form id="lf" novalidate>
+        <div id="lErr"></div>
+        <div><label for="u">Kullanıcı adı</label><input type="text" id="u" autocomplete="username"></div>
+        <div><label for="p">Şifre</label><input type="password" id="p" autocomplete="current-password"></div>
+        <button class="btn pu" id="lgo">Giriş yap</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="dash" hidden>
+    <header class="bar"><div class="in">
+      <img src="<?!= include('Logo') ?>" alt="Kitap Okuyorum" width="108" height="44">
+      <div class="sec" id="sec"><button data-sec="req" aria-pressed="true">Kitap talepleri<span class="n" id="nReq" hidden></span></button><button data-sec="app" aria-pressed="false">Başvurular<span class="n" id="nApp" hidden></span></button></div>
+      <span style="flex:1"></span>
+      <div class="lang" role="group" aria-label="Dil / Language"><button type="button" data-lang="tr" aria-pressed="true">TR</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+      <button class="btn ghost" id="refresh">Yenile</button>
+      <button class="btn ghost" id="logout">Çıkış</button>
+    </div></header>
+    <main class="ws">
+      <div class="stats" id="stats"></div>
+      <div class="tools"><input type="search" id="q" placeholder="Ara" aria-label="Ara"></div>
+      <div class="rows" id="rows"></div>
+    </main>
+  </div>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog" aria-labelledby="dTitle"></aside>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+{
+let PAGE = '<?= page ?>';
+const GAS = typeof google !== 'undefined' && google.script && google.script.run;
+if (PAGE !== 'user' && PAGE !== 'admin') PAGE = location.hash === '#admin' ? 'admin' : 'user';
+const $ = s => document.querySelector(s);
+const EN = {
+  // preview / chrome
+  'Önizleme · örnek verilerle': 'Preview · sample data', 'Kullanıcı ekranı': 'User screen', 'Yönetim paneli': 'Admin panel',
+  "Okuma Zamanı'na kitap önerin": 'Suggest a book for Reading Time',
+  'Homeschool ve haftasonu okulları için: kitabı gönderin, sorularının hazırlanmasını isteyin, kararımızı takip edin.': 'For homeschools and weekend schools: send us a book, ask for reading questions, and follow our decision.',
+  'Kitap öner': 'Suggest a book', 'Talebimi sorgula': 'Check my request', 'Bizimle çalışın': 'Work with us',
+  // request form
+  'Bilgileriniz': 'Your details', 'Kitap': 'Book', 'Dosya ve gönder': 'File & send',
+  'Sizi tanıyalım': "Let's get to know you", 'Kararımızı bu bilgilerle size ileteceğiz.': "We'll use these details to send you our decision.",
+  'Katıldığınız bölge': 'Your region', 'Ad': 'First name', 'Soyad': 'Last name', 'E-posta': 'Email', 'Telefon': 'Phone',
+  'Kurum türü': 'School type', 'Homeschool': 'Homeschool', 'Haftasonu okulu': 'Weekend school', 'Diğer': 'Other',
+  'Kurum / grup adı': 'School / group name', '(isteğe bağlı)': '(optional)',
+  'Hangi kitap?': 'Which book?', 'Kitabı tanıyabilmemiz için birkaç bilgi.': 'A few details so we can identify the book.',
+  'Kitabın adı': 'Book title', 'Yazar': 'Author', 'Yayınevi': 'Publisher', 'Yaş grubu / sınıf': 'Age group / grade',
+  'Okul öncesi (4–6)': 'Preschool (4–6)', '1.–2. sınıf': 'Grades 1–2', '3.–4. sınıf': 'Grades 3–4', '5.–6. sınıf': 'Grades 5–6', '7.–8. sınıf': 'Grades 7–8', 'Lise': 'High school',
+  'Okuma anlama sorularının hazırlanıp eklenmesini istiyorum': "I'd like reading comprehension questions to be prepared and added",
+  'Notunuz': 'Your note', '(neden bu kitap, hangi bölümler…)': '(why this book, which chapters…)',
+  'Kapak resmi veya PDF': 'Cover photo or PDF', "Kitabın kapağının fotoğrafını ya da PDF'ini ekleyin.": 'Add a photo of the cover or a PDF of the book.',
+  'Dosya seçin ya da sürükleyin': 'Choose a file or drag it here', 'JPG, PNG veya PDF · dosya başına 10 MB · en çok 5 dosya': 'JPG, PNG or PDF · up to 10 MB each · max 5 files',
+  '← Geri': '← Back', 'İleri →': 'Next →', 'Talebi gönder': 'Send request', 'Gönderiliyor…': 'Sending…',
+  'Talebiniz alındı!': 'Request received!', 'Talep numaranız:': 'Your request number:', 'Kopyala': 'Copy',
+  'Onay e-postası': 'A confirmation email was sent to', 'adresine gönderildi. Kararımızı': '. We will email our decision from',
+  'adresinden e-postayla bildireceğiz; dilediğiniz zaman “Talebimi sorgula” sekmesinden de bakabilirsiniz.': '; you can also check anytime on the “Check my request” tab.',
+  'Yeni kitap öner': 'Suggest another book',
+  'Bizimle çalışmak ister misiniz?': 'Would you like to work with us?',
+  'Soru hazırlama, kitap inceleme ve okuma etkinliklerinde gönüllü ekibimize katılabilirsiniz.': 'Join our volunteer team to write questions, review books and run reading activities.',
+  'Başvur': 'Apply',
+  // lookup
+  'Talep numaranızı ve formda yazdığınız e-postayı girin.': 'Enter your request number and the email you used on the form.',
+  'Talep numarası': 'Request number', 'Sorgula': 'Check', 'Sorgulanıyor…': 'Checking…',
+  'Talep numarası ve e-posta gerekli.': 'Request number and email are required.',
+  'Talebiniz sırada. İncelendiğinde size e-posta göndereceğiz.': "Your request is in the queue. We'll email you once it has been reviewed.",
+  'gönderildi': 'sent',
+  // work with us
+  'Kitap Okuyorum ekibine gönüllü olarak katılmak isteyenler için kısa bir başvuru. Birkaç soruyla sizi tanımak istiyoruz.': "A short application for anyone who'd like to volunteer with the Kitap Okuyorum team. A few questions to get to know you.",
+  'Bölge': 'Region', 'Müsaitlik': 'Availability', 'Hangi günler müsaitsiniz?': 'Which days are you available?', 'Birden fazla seçebilirsiniz.': 'You can pick more than one.',
+  'Pazartesi': 'Monday', 'Salı': 'Tuesday', 'Çarşamba': 'Wednesday', 'Perşembe': 'Thursday', 'Cuma': 'Friday', 'Cumartesi': 'Saturday', 'Pazar': 'Sunday',
+  'Hangi saatler?': 'Which times?', 'Sabah': 'Morning', 'Öğleden sonra': 'Afternoon', 'Akşam': 'Evening',
+  'Haftada ne kadar zaman ayırabilirsiniz?': 'How much time can you give per week?',
+  '1–2 saat': '1–2 hours', '3–5 saat': '3–5 hours', '6–10 saat': '6–10 hours', '10 saatten fazla': 'More than 10 hours',
+  'Geçmişiniz': 'Your background', 'Kendinizi nasıl tanımlarsınız?': 'How would you describe yourself?',
+  'Öğretmen': 'Teacher', 'Veli': 'Parent', 'Eğitimci / akademisyen': 'Educator / academic', 'Üniversite öğrencisi': 'University student',
+  'Eğitiminiz ve deneyiminiz': 'Your education and experience',
+  'Mesleğiniz, çocuklarla ya da kitaplarla ilgili çalışmalarınız, gönüllü deneyimleriniz…': 'Your profession, work with children or books, volunteer experience…',
+  'Kitap Okuyorum ile tecrübeniz': 'Your experience with Kitap Okuyorum',
+  "Kitap Okuyorum'u ne sıklıkla kullanıyorsunuz?": 'How often do you use Kitap Okuyorum?',
+  'Her gün': 'Every day', 'Haftada birkaç kez': 'A few times a week', 'Ayda birkaç kez': 'A few times a month', 'Nadiren': 'Rarely', 'Hiç kullanmadım': 'Never used it',
+  'Sisteme ne kadar hakimsiniz?': 'How well do you know the system?',
+  'Çok iyi, her bölümünü biliyorum': 'Very well, I know every part', 'İyi': 'Well', 'Orta': 'Average', 'Yeni başlıyorum': 'Just getting started',
+  'Ekip çalışması': 'Teamwork', 'Düzenli istişare toplantılarımıza katılabilir misiniz?': 'Can you join our regular team meetings?',
+  'Evet, düzenli katılabilirim': 'Yes, regularly', 'Ara sıra katılabilirim': 'Sometimes', 'Hayır, katılamam': "No, I can't",
+  'Hangi alanlarda katkı sağlamak istersiniz?': 'Where would you like to help?',
+  'Soru hazırlama': 'Writing questions', 'Kitap inceleme': 'Reviewing books', 'Okuma etkinlikleri': 'Reading activities', 'Teknik destek': 'Technical support', 'Tanıtım / sosyal medya': 'Outreach / social media',
+  'Eklemek istedikleriniz': 'Anything else to add', 'Başvuruyu gönder': 'Send application',
+  'Başvurunuz alındı!': 'Application received!', 'Başvuru numaranız:': 'Your application number:',
+  'İlginiz için çok teşekkür ederiz. Başvurunuzu inceleyip': "Thank you so much for your interest. We'll review your application and get back to you from",
+  'adresinden size dönüş yapacağız.': '.', 'Sorularınız için:': 'Questions:',
+  'Müsait günler': 'Available days', 'Müsait saatler': 'Available times', 'Haftalık süre': 'Weekly time', 'Rol': 'Role',
+  'Eğitim ve deneyim': 'Education and experience', 'Kullanım sıklığı': 'How often you use it', 'Sisteme hakimiyet': 'System knowledge', 'İstişarelere katılım': 'Team meetings',
+  // validation
+  'Lütfen doldurun: ': 'Please fill in: ', 'E-posta adresi geçerli görünmüyor.': "That email address doesn't look valid.",
+  'Telefon numarası eksik görünüyor.': 'The phone number looks incomplete.', 'Lütfen kapak resmi veya PDF ekleyin.': 'Please add a cover photo or PDF.',
+  'Gönderilemedi: ': "Couldn't send: ", 'Yalnızca resim veya PDF ekleyebilirsiniz.': 'You can only add images or PDFs.',
+  ' 10 MB sınırını aşıyor.': ' is over the 10 MB limit.', 'En çok 5 dosya ekleyebilirsiniz.': 'You can add up to 5 files.',
+  'Talep numarası kopyalandı': 'Request number copied', 'Kopyalanamadı; numarayı not alın.': "Couldn't copy; please write the number down.",
+  'Kaldır': 'Remove', 'Yaş grubu': 'Age group',
+  // server messages (shown as-is from the server)
+  'Bu talep numarası ve e-posta ile eşleşen bir talep bulunamadı.': 'No request matches this request number and email.',
+  'E-posta adresi geçerli değil.': 'The email address is not valid.',
+  'Kullanıcı adı veya şifre hatalı.': 'Wrong username or password.', 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.': 'Too many failed attempts. Try again in 15 minutes.',
+  'Kullanıcı adı ve şifre girin.': 'Enter a username and password.',
+  // admin
+  'Önizleme: herhangi bir kullanıcı adı ve şifreyle girebilirsiniz.': 'Preview: sign in with any username and password.',
+  'Kullanıcı adı': 'Username', 'Şifre': 'Password', 'Giriş yap': 'Sign in', 'Kontrol ediliyor…': 'Checking…',
+  'Kitap talepleri': 'Book requests', 'Başvurular': 'Applications', 'Yenile': 'Refresh', 'Çıkış': 'Sign out', 'Liste güncellendi': 'List updated',
+  'Tümü': 'All', 'Bekliyor': 'Pending', 'İnceleniyor': 'In review', 'Onaylandı': 'Approved', 'Reddedildi': 'Declined', 'Eklendi': 'Added',
+  'Yeni': 'New', 'Görüşülecek': 'Interview', 'Kabul edildi': 'Accepted', 'Uygun değil': 'Not a fit',
+  'Kitap, yazar, kişi, bölge veya talep no ara': 'Search book, author, person, region or request no.', 'Ad, bölge, rol veya başvuru no ara': 'Search name, region, role or application no.',
+  'Bu filtrede talep yok.': 'No requests in this filter.', 'Henüz talep gelmedi. Kullanıcı linkini paylaştığınızda talepler burada görünür.': 'No requests yet. They will appear here once you share the user link.',
+  'Bu filtrede başvuru yok.': 'No applications in this filter.', 'Henüz başvuru gelmedi. Başvurular kullanıcı linkindeki “Bizimle çalışın” sekmesinden gelir.': 'No applications yet. They come from the “Work with us” tab on the user link.',
+  'İstişare': 'Meetings', 'Günler': 'Days', 'Saatler': 'Times', 'Haftalık': 'Weekly', 'Geçmiş': 'Background', 'Deneyim': 'Experience',
+  'Kullanım': 'Usage', 'Hakimiyet': 'Knowledge', 'İstişareler': 'Meetings', 'Katkı alanları': 'Areas to help', 'Not': 'Note',
+  'Son mesaj': 'Last message', 'Son geri bildirim': 'Last feedback', ' · e-posta gönderildi': ' · email sent',
+  'Karar ver': 'Decide', 'Başvurana mesaj': 'Message to applicant', 'Talep edene mesaj': 'Message to requester', 'Kararı kaydet': 'Save decision', 'Kaydediliyor…': 'Saving…',
+  'Sorular': 'Questions', 'Hazırlanması isteniyor': 'Requested', 'İstenmiyor': 'Not requested', 'Talep eden': 'Requested by', 'Kurum': 'School', 'Dil': 'Language',
+  'Dosya yok': 'No files', 'RESİM': 'IMAGE',
+  'Önce bir karar seçin.': 'Pick a decision first.', 'Ret için kısa bir sebep yazın.': 'Write a short reason for declining.',
+  'Karar kaydedildi, e-posta gönderildi': 'Decision saved, email sent', 'Karar kaydedildi': 'Decision saved',
+  'Oturum süresi doldu, tekrar giriş yapın.': 'Your session expired, please sign in again.',
+  'Talep bulunamadı.': 'Request not found.', 'Başvuru bulunamadı.': 'Application not found.'
+};
+
+let LANG = 'tr';
+try { LANG = localStorage.getItem('ko-lang') || ''; } catch (e) {}
+if (!LANG) LANG = (new URLSearchParams(location.search).get('lang') || '<?= lang ?>') === 'en' ? 'en' : 'tr';
+const tt = s => (LANG === 'en' && EN[s] !== undefined) ? EN[s] : s;
+const L = (tr, en) => LANG === 'en' ? en : tr;
+const ttList = s => String(s || '').split(/,\s*/).filter(Boolean).map(tt).join(', ');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtD = t => { if (!t) return ''; const d = new Date(t); return isNaN(d) ? esc(t) : d.toLocaleString(LANG === 'en' ? 'en-US' : 'tr-TR', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}); };
+const toast = m => { const t = $('#toast'); t.textContent = tt(m); t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3200); };
+const STATUSES = ['Bekliyor','İnceleniyor','Onaylandı','Reddedildi','Eklendi'];
+const TPL = {
+  'İnceleniyor':'Talebinizi aldık, kitabı inceliyoruz.',
+  'Onaylandı':'Talebiniz onaylandı. Kitap okuma listesine eklenecek; soruları hazırlandığında size haber vereceğiz.',
+  'Eklendi':"Kitap ve soruları Okuma Zamanı'na eklendi. Öğrencileriniz artık kullanabilir.",
+  'Reddedildi':'Teşekkür ederiz; ancak bu kitabı şu an ekleyemiyoruz. Sebep: '};
+const APP_ST = ['Yeni','Görüşülecek','Kabul edildi','Uygun değil'];
+const APP_TPL = {
+  'Görüşülecek':'Başvurunuz için teşekkürler! Sizinle tanışmak için kısa bir görüşme planlamak istiyoruz. Uygun olduğunuz gün ve saatleri bu e-postaya yanıt olarak yazabilir misiniz?',
+  'Kabul edildi':'Ekibimize hoş geldiniz! Başvurunuz kabul edildi. İlk istişare toplantımızın bilgilerini kısa süre içinde paylaşacağız.',
+  'Uygun değil':'Başvurunuz ve ilginiz için çok teşekkür ederiz. Şu an ekibimizde uygun bir görev bulunmuyor; ihtiyaç olduğunda sizinle iletişime geçmek isteriz.'};
+const TPL_EN = {
+  'İnceleniyor':"We've received your request and are reviewing the book.",
+  'Onaylandı':"Your request has been approved. The book will be added to the reading list; we'll let you know when its questions are ready.",
+  'Eklendi':'The book and its questions have been added to Reading Time. Your students can use them now.',
+  'Reddedildi':"Thank you; unfortunately we can't add this book right now. Reason: "};
+const APP_TPL_EN = {
+  'Görüşülecek':"Thank you for applying! We'd love to set up a short call to get to know you. Could you reply to this email with the days and times that work for you?",
+  'Kabul edildi':"Welcome to the team! Your application has been accepted. We'll share the details of our first team meeting soon.",
+  'Uygun değil':"Thank you very much for your application and interest. We don't have a suitable role on the team right now; we'd love to reach out when one opens up."};
+const QUICK_EN = ['The book is not a fit for this age group.','The cover/PDF is not readable, please send it again.','This book is already on our list.','Questions will be added within 2–3 weeks.'];
+let rowLang = 'tr';
+const stc = s => String(s || '').split(' ')[0];
+const QUICK = ['Kitap yaş grubuna uygun değil.','Kapak/PDF okunaklı değil, lütfen yeniden gönderin.','Bu kitap zaten listemizde var.','Sorular 2–3 hafta içinde eklenecek.'];
+
+/* ---------- API (Apps Script, or sample data in preview) ---------- */
+const MOCK = (() => {
+  const d = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+  const rows = [
+    {id:'KT-261201-H7PZ',at:d(3),region:'New Jersey',name:'Elif',surname:'Arslan',email:'elif@example.com',phone:'+1 201 555 0142',orgType:'Haftasonu okulu',org:'Paterson Türkçe Okulu',title:'Küçük Prens',author:'Antoine de Saint-Exupéry',pub:'',age:'3.–4. sınıf',isbn:'',wantQ:'Evet',note:'Sınıfça okuyacağız, ilk 10 bölüm için soru rica ediyoruz.',files:[{name:'kapak.jpg',type:'image/jpeg',url:''}],status:'Bekliyor',feedback:''},
+    {id:'KT-261130-M2KD',lang:'en',at:d(28),region:'Houston',name:'Murat',surname:'Kaya',email:'murat@example.com',phone:'+1 713 555 0190',orgType:'Homeschool',org:'',title:'Pal Sokağı Çocukları',author:'Ferenc Molnár',pub:'',age:'5.–6. sınıf',isbn:'',wantQ:'Evet',note:'',files:[{name:'pal-sokagi.pdf',type:'application/pdf',url:''}],status:'İnceleniyor',feedback:'Talebinizi aldık, kitabı inceliyoruz.'},
+    {id:'KT-261128-R9TA',at:d(80),region:'İstanbul',name:'Zeynep',surname:'Demir',email:'zeynep@example.com',phone:'+90 532 555 0111',orgType:'Homeschool',org:'',title:'Şeker Portakalı',author:'José Mauro de Vasconcelos',pub:'',age:'7.–8. sınıf',isbn:'',wantQ:'Hayır',note:'',files:[{name:'on-kapak.png',type:'image/png',url:''}],status:'Onaylandı',feedback:'Talebiniz onaylandı. Kitap okuma listesine eklenecek.'},
+    {id:'KT-261125-B4LE',at:d(150),region:'Chicago',name:'Ayşe',surname:'Yıldız',email:'ayse@example.com',phone:'+1 312 555 0177',orgType:'Haftasonu okulu',org:'Chicago Türk Kültür Okulu',title:'Charlie\'nin Çikolata Fabrikası',author:'Roald Dahl',pub:'',age:'3.–4. sınıf',isbn:'',wantQ:'Evet',note:'',files:[{name:'charlie.jpg',type:'image/jpeg',url:''}],status:'Eklendi',feedback:"Kitap ve soruları Okuma Zamanı'na eklendi."},
+    {id:'KT-261122-C8NS',at:d(220),region:'Virginia',name:'Can',surname:'Öztürk',email:'can@example.com',phone:'+1 703 555 0123',orgType:'Diğer',org:'',title:'Kayıp Şehir',author:'—',pub:'',age:'Lise',isbn:'',wantQ:'Evet',note:'',files:[{name:'foto.jpg',type:'image/jpeg',url:''}],status:'Reddedildi',feedback:'Teşekkür ederiz; ancak bu kitabı şu an ekleyemiyoruz. Sebep: Kapak/PDF okunaklı değil, lütfen yeniden gönderin.'}];
+  const apps = [
+    {id:'BA-261201-Q3WE',at:d(5),name:'Hatice',surname:'Güneş',email:'hatice@example.com',phone:'+1 732 555 0166',region:'New Jersey',days:'Salı, Perşembe, Cumartesi',times:'Akşam',hours:'3–5 saat',role:'Öğretmen',background:'12 yıl sınıf öğretmenliği yaptım, şu an haftasonu okulunda 3. sınıflara Türkçe okutuyorum.',usage:'Haftada birkaç kez',skill:'İyi',meetings:'Evet, düzenli katılabilirim',areas:'Soru hazırlama, Kitap inceleme',note:'',status:'Yeni',feedback:''},
+    {id:'BA-261129-T8RN',at:d(60),name:'Emre',surname:'Aksoy',email:'emre@example.com',phone:'+1 469 555 0102',region:'Dallas',days:'Cumartesi, Pazar',times:'Sabah, Öğleden sonra',hours:'1–2 saat',role:'Veli',background:'Yazılım mühendisiyim, iki çocuğum Kitap Okuyorum kullanıyor.',usage:'Her gün',skill:'Çok iyi, her bölümünü biliyorum',meetings:'Ara sıra katılabilirim',areas:'Teknik destek',note:'Teknik konularda yardımcı olabilirim.',status:'Görüşülecek',feedback:'Başvurunuz için teşekkürler! Sizinle tanışmak için kısa bir görüşme planlamak istiyoruz.'}];
+  const wait = v => new Promise(r => setTimeout(() => r(v), 450));
+  return {
+    submitRequest: p => { const id = 'KT-261201-' + Math.random().toString(36).slice(2,6).toUpperCase();
+      rows.unshift(Object.assign({}, p, {id, at:new Date().toISOString(), wantQ:p.wantQ?'Evet':'Hayır', files:p.files.map(f=>({name:f.name,type:f.type,url:''})), status:'Bekliyor', feedback:''})); return wait({id}); },
+    checkStatus: (id, mail) => { const r = rows.find(x => x.id === String(id).trim().toUpperCase() && x.email === String(mail).trim().toLowerCase());
+      return r ? wait({id:r.id,at:r.at,title:r.title,author:r.author,status:r.status,feedback:r.status==='Bekliyor'?'':r.feedback,decidedAt:r.decidedAt}) : wait(null).then(() => { throw new Error('Bu talep numarası ve e-posta ile eşleşen bir talep bulunamadı. (Önizlemede deneyin: KT-261130-M2KD · murat@example.com)'); }); },
+    adminLogin: (u, p) => (u && p) ? wait({token:'demo'}) : wait(null).then(() => { throw new Error('Kullanıcı adı ve şifre girin.'); }),
+    adminLogout: () => wait(true),
+    adminList: () => wait(rows.map(r => Object.assign({}, r))),
+    adminDecide: (t, id, status, fb, mail) => { const r = rows.find(x => x.id === id); Object.assign(r, {status, feedback: fb || TPL[status] || '', decidedAt:new Date().toISOString(), mailedAt: mail ? new Date().toISOString() : r.mailedAt}); return wait(Object.assign({}, r)); },
+    submitApplication: p => { const id = 'BA-261201-' + Math.random().toString(36).slice(2,6).toUpperCase(); apps.unshift(Object.assign({}, p, {id, at:new Date().toISOString(), status:'Yeni', feedback:''})); return wait({id}); },
+    adminListApps: () => wait(apps.map(r => Object.assign({}, r))),
+    adminDecideApp: (t, id, status, fb, mail) => { const r = apps.find(x => x.id === id); Object.assign(r, {status, feedback: fb || APP_TPL[status] || '', decidedAt:new Date().toISOString(), mailedAt: mail ? new Date().toISOString() : r.mailedAt}); return wait(Object.assign({}, r)); }
+  };
+})();
+function api(fn, ...a) {
+  if (!GAS) return MOCK[fn](...a);
+  return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(new Error((e && e.message) || String(e))))[fn](...a));
+}
+
+/* ---------- preview switch ---------- */
+if (!GAS) {
+  $('#pv').hidden = false; $('#pvHint').hidden = false;
+  $('#pv').onclick = e => { const b = e.target.closest('[data-pv]'); if (!b) return; PAGE = b.dataset.pv; location.hash = PAGE === 'admin' ? 'admin' : ''; show(); };
+}
+function show() {
+  $('#userApp').hidden = PAGE !== 'user'; $('#adminApp').hidden = PAGE !== 'admin';
+  document.querySelectorAll('[data-pv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pv === PAGE));
+  window.scrollTo(0, 0);
+  if (PAGE === 'admin' && typeof load === 'function' && token) load();
+}
+show();
+
+/* ================= USER ================= */
+function tab(name) {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === name));
+  ['form','look','work'].forEach(t => $('#t-' + t).hidden = t !== name);
+  if (name === 'work') [['wName','name'],['wSurname','surname'],['wEmail','email'],['wPhone','phone'],['wRegion','region']]
+    .forEach(([w, f]) => { if (!$('#' + w).value) $('#' + w).value = $('#' + f).value; });
+  $('.tabs').scrollIntoView({block:'start', behavior:'smooth'});
+}
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-goto]'); if (b) tab(b.dataset.goto); });
+if (location.hash === '#bizimle-calisin' || location.hash === '#basvuru') setTimeout(() => tab('work'), 0);
+document.querySelectorAll('.pills button').forEach(b => b.dataset.v = b.textContent.trim());
+document.querySelectorAll('.pills').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (g.dataset.multi) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+    g.dataset.val = [...g.querySelectorAll('[aria-pressed=true]')].map(x => x.dataset.v).join(', '); }
+  else { g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); g.dataset.val = b.dataset.v; }
+  g.classList.remove('bad'); });
+
+let step = 0, files = [];
+try { const m = JSON.parse(localStorage.getItem('ko-me') || '{}'); ['region','name','surname','email','phone','org'].forEach(k => m[k] && ($('#' + k).value = m[k])); } catch (e) {}
+const val = id => { const el = $('#' + id); return (el.dataset && el.dataset.val !== undefined && el.classList.contains('pills') ? el.dataset.val : el.value || '').trim(); };
+const NEED = [[['region','Bölge'],['name','Ad'],['surname','Soyad'],['email','E-posta'],['phone','Telefon'],['orgType','Kurum türü']],[['title','Kitabın adı'],['author','Yazar'],['age','Yaş grubu']],[]];
+function fErr(m) { $('#fErr').innerHTML = m ? `<div class="err" role="alert">${esc(m)}</div>` : ''; }
+function check(s) {
+  const miss = [];
+  NEED[s].forEach(([k, l]) => { const ok = !!val(k); $('#' + k).classList.toggle('bad', !ok); if (!ok) miss.push(l); });
+  if (miss.length) return tt('Lütfen doldurun: ') + miss.map(tt).join(', ');
+  if (s === 0 && !/^\S+@\S+\.\S+$/.test(val('email'))) { $('#email').classList.add('bad'); return tt('E-posta adresi geçerli görünmüyor.'); }
+  if (s === 0 && val('phone').replace(/\D/g, '').length < 7) { $('#phone').classList.add('bad'); return tt('Telefon numarası eksik görünüyor.'); }
+  if (s === 2 && !files.length) return tt('Lütfen kapak resmi veya PDF ekleyin.');
+  return '';
+}
+function go(s, still) {
+  step = s; fErr('');
+  document.querySelectorAll('.pane[data-step]').forEach(p => p.hidden = +p.dataset.step !== s);
+  [...$('#steps').children].forEach((li, i) => { li.className = i < s ? 'done' : i === s ? 'on' : ''; });
+  $('#back').hidden = s === 0; $('#next').textContent = tt(s === 2 ? 'Talebi gönder' : 'İleri →');
+  if (s === 2) $('#sum').innerHTML = `<b>${esc(val('title'))}</b>${esc(val('author'))} · ${esc(tt(val('age')))}<br><span class="muted">${esc(val('name'))} ${esc(val('surname'))} · ${esc(val('email'))} · ${esc(val('region'))}</span>`;
+  if (!still) $('#t-form').scrollIntoView({block:'start', behavior:'smooth'});
+}
+$('#back').onclick = () => go(step - 1);
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = check(step); if (m) return fErr(m);
+  if (step < 2) return go(step + 1);
+  const btn = $('#next'); btn.disabled = true; btn.textContent = tt('Gönderiliyor…');
+  try {
+    const payload = {region:val('region'),name:val('name'),surname:val('surname'),email:val('email'),phone:val('phone'),orgType:val('orgType'),org:val('org'),
+      title:val('title'),author:val('author'),pub:val('pub'),age:val('age'),isbn:val('isbn'),wantQ:$('#wantQ').checked,note:val('note'),lang:LANG,
+      files:files.map(f => ({name:f.name, type:f.type, data:f.data}))};
+    const r = await api('submitRequest', payload);
+    try { localStorage.setItem('ko-me', JSON.stringify({region:payload.region,name:payload.name,surname:payload.surname,email:payload.email,phone:payload.phone,org:payload.org})); } catch (e) {}
+    $('#code').textContent = r.id; $('#doneMail').textContent = payload.email;
+    $('#form').hidden = true; $('#done').hidden = false;
+  } catch (err) { fErr(tt('Gönderilemedi: ') + tt(err.message)); }
+  finally { btn.disabled = false; btn.textContent = tt('Talebi gönder'); }
+});
+$('#again').onclick = () => { files = []; drawThumbs(); ['title','author','pub','isbn','note'].forEach(k => $('#' + k).value = ''); $('#age').dataset.val = '';
+  $('#age').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false')); $('#wantQ').checked = true;
+  $('#done').hidden = true; $('#form').hidden = false; go(1); };
+$('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#code').textContent); toast('Talep numarası kopyalandı'); } catch (e) { toast('Kopyalanamadı; numarayı not alın.'); } };
+
+const drop = $('#drop'), fi = $('#file');
+drop.onclick = () => fi.click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); };
+fi.onchange = () => { addFiles(fi.files); fi.value = ''; };
+function addFiles(list) {
+  fErr('');
+  for (const f of list) {
+    if (!(f.type.startsWith('image/') || f.type === 'application/pdf')) { fErr(tt('Yalnızca resim veya PDF ekleyebilirsiniz.')); continue; }
+    if (f.size > 10 * 1048576) { fErr(f.name + tt(' 10 MB sınırını aşıyor.')); continue; }
+    if (files.length >= 5) { fErr(tt('En çok 5 dosya ekleyebilirsiniz.')); break; }
+    const item = {name:f.name, type:f.type, size:f.size, url:'', data:''}; files.push(item);
+    const rd = new FileReader();
+    rd.onload = () => { item.url = rd.result; item.data = String(rd.result).split(',')[1] || ''; drawThumbs(); };
+    rd.readAsDataURL(f);
+  }
+  drawThumbs();
+}
+function drawThumbs() {
+  $('#thumbs').innerHTML = files.map((f, i) => `<div class="th">${f.type.startsWith('image/') && f.url ? `<img src="${f.url}" alt="">` : '<div class="pdf">PDF</div>'}<span>${esc(f.name)}</span><button type="button" data-rm="${i}" aria-label="${tt('Kaldır')}">×</button></div>`).join('');
+}
+$('#thumbs').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { files.splice(+b.dataset.rm, 1); drawThumbs(); } };
+
+$('#look').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = $('#lId').value.trim(), mail = $('#lMail').value.trim();
+  if (!id || !mail) { $('#lOut').innerHTML = `<div class="err">${tt('Talep numarası ve e-posta gerekli.')}</div>`; return; }
+  $('#lBtn').disabled = true; $('#lOut').innerHTML = `<p class="muted">${tt('Sorgulanıyor…')}</p>`;
+  try {
+    const r = await api('checkStatus', id, mail);
+    $('#lOut').innerHTML = `<div class="card" style="box-shadow:none;background:var(--soft);border:0"><span class="st st-${esc(r.status)}">${esc(tt(r.status))}</span>
+      <h3 style="font-size:24px;margin-top:10px">${esc(r.title)}</h3><p class="muted small" style="margin:2px 0 0">${esc(r.author)} · ${esc(r.id)} · ${tt('gönderildi')} ${fmtD(r.at)}</p>
+      ${r.feedback ? `<div class="fb">${esc(r.feedback)}</div>` : `<p>${tt('Talebiniz sırada. İncelendiğinde size e-posta göndereceğiz.')}</p>`}</div>`;
+  } catch (err) { $('#lOut').innerHTML = `<div class="err">${esc(tt(err.message))}</div>`; }
+  finally { $('#lBtn').disabled = false; }
+});
+
+const W = [['wName','name','Ad'],['wSurname','surname','Soyad'],['wEmail','email','E-posta'],['wPhone','phone','Telefon'],['wRegion','region','Bölge'],
+  ['wDays','days','Müsait günler'],['wTimes','times','Müsait saatler'],['wHours','hours','Haftalık süre'],['wRole','role','Rol'],['wBg','background','Eğitim ve deneyim'],
+  ['wUsage','usage','Kullanım sıklığı'],['wSkill','skill','Sisteme hakimiyet'],['wMeet','meetings','İstişarelere katılım'],['wAreas','areas',''],['wNote','note','']];
+$('#wf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = m => { $('#wErr').innerHTML = m ? `<div class="err" role="alert">${esc(m)}</div>` : ''; if (m) $('#wErr').scrollIntoView({block:'center', behavior:'smooth'}); };
+  const d = {}, miss = [];
+  W.forEach(([id, k, l]) => { d[k] = val(id); const bad = l && !d[k]; $('#' + id).classList.toggle('bad', !!bad); if (bad) miss.push(l); });
+  if (miss.length) return err(tt('Lütfen doldurun: ') + miss.map(tt).join(', '));
+  if (!/^\S+@\S+\.\S+$/.test(d.email)) { $('#wEmail').classList.add('bad'); return err(tt('E-posta adresi geçerli görünmüyor.')); }
+  if (d.phone.replace(/\D/g, '').length < 7) { $('#wPhone').classList.add('bad'); return err(tt('Telefon numarası eksik görünüyor.')); }
+  d.lang = LANG;
+  err(''); const b = $('#wBtn'); b.disabled = true; b.textContent = tt('Gönderiliyor…');
+  try { const r = await api('submitApplication', d); $('#wCode').textContent = r.id; $('#wForm').hidden = true; $('#wDone').hidden = false; $('#t-work').scrollIntoView({block:'start', behavior:'smooth'}); }
+  catch (x) { err(tt('Gönderilemedi: ') + tt(x.message)); }
+  finally { b.disabled = false; b.textContent = tt('Başvuruyu gönder'); }
+});
+
+/* ================= ADMIN ================= */
+var token = '', all = [], apps = [], filter = 'all', openId = null, sec = 'req', kind = 'req';
+try { token = sessionStorage.getItem('ko-tok') || ''; } catch (e) {}
+const ses = t => { token = t; try { t ? sessionStorage.setItem('ko-tok', t) : sessionStorage.removeItem('ko-tok'); } catch (e) {} };
+async function load() {
+  try { [all, apps] = await Promise.all([api('adminList', token), api('adminListApps', token)]); $('#login').hidden = true; $('#dash').hidden = false; render(); }
+  catch (err) { if (/OTURUM_BITTI/.test(err.message)) { ses(''); $('#dash').hidden = true; $('#login').hidden = false; $('#lErr').innerHTML = token ? '' : ''; } else toast(err.message); }
+}
+$('#lf').addEventListener('submit', async e => {
+  e.preventDefault(); $('#lErr').innerHTML = '';
+  $('#lgo').disabled = true; $('#lgo').textContent = tt('Kontrol ediliyor…');
+  try { const r = await api('adminLogin', $('#u').value.trim(), $('#p').value); ses(r.token); $('#p').value = ''; await load(); }
+  catch (err) { $('#lErr').innerHTML = `<div class="err">${esc(tt(err.message))}</div>`; }
+  finally { $('#lgo').disabled = false; $('#lgo').textContent = tt('Giriş yap'); }
+});
+$('#logout').onclick = async () => { try { await api('adminLogout', token); } catch (e) {} ses(''); closeD(); $('#dash').hidden = true; $('#login').hidden = false; };
+$('#refresh').onclick = async () => { await load(); toast('Liste güncellendi'); };
+$('#q').oninput = render;
+$('#sec').onclick = e => { const b = e.target.closest('[data-sec]'); if (!b || b.dataset.sec === sec) return; sec = b.dataset.sec; filter = 'all'; $('#q').value = ''; render(); };
+$('#stats').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; render(); } };
+const isOpen = s => s === 'Bekliyor' || s === 'İnceleniyor';
+function render() {
+  document.querySelectorAll('#sec button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sec === sec));
+  const nr = all.filter(r => r.status === 'Bekliyor').length, na = apps.filter(r => r.status === 'Yeni').length;
+  $('#nReq').hidden = !nr; $('#nReq').textContent = nr; $('#nApp').hidden = !na; $('#nApp').textContent = na;
+  if (sec === 'app') return renderApps();
+  $('#q').placeholder = tt('Kitap, yazar, kişi, bölge veya talep no ara');
+  const n = s => all.filter(r => r.status === s).length;
+  $('#stats').innerHTML = [['all','Tümü',all.length,''], ...STATUSES.map(s => [s, s, n(s), 't-' + s])].map(([f, l, c, cl]) =>
+    `<button class="tile ${cl}" data-f="${esc(f)}" aria-pressed="${filter === f}"><b>${c}</b><span>${esc(tt(l))}</span></button>`).join('');
+  const q = $('#q').value.trim().toLocaleLowerCase('tr');
+  const list = all.filter(r => (filter === 'all' || (filter === 'open' ? isOpen(r.status) : r.status === filter)) &&
+    (!q || [r.id, r.title, r.author, r.name, r.surname, r.region, r.org, r.email].join(' ').toLocaleLowerCase('tr').includes(q)));
+  $('#rows').innerHTML = list.length ? list.map(r => `<button class="row" data-id="${esc(r.id)}">
+    <span class="cv">${esc((r.title || '?').trim()[0] || '?')}</span>
+    <span><h3>${esc(r.title)}</h3><span class="sub">${esc(r.author)} · ${esc(tt(r.age))}</span></span>
+    <span class="c3"><b>${esc(r.name)} ${esc(r.surname)}</b><br><span class="sub">${esc(r.region)} · ${esc(tt(r.orgType))}</span></span>
+    <span class="when">${fmtD(r.at)}</span>
+    <span class="st st-${esc(r.status)}">${esc(tt(r.status))}</span></button>`).join('')
+    : `<div class="empty">${tt(all.length ? 'Bu filtrede talep yok.' : 'Henüz talep gelmedi. Kullanıcı linkini paylaştığınızda talepler burada görünür.')}</div>`;
+}
+function renderApps() {
+  $('#q').placeholder = tt('Ad, bölge, rol veya başvuru no ara');
+  const n = s => apps.filter(r => r.status === s).length;
+  $('#stats').innerHTML = [['all','Tümü',apps.length,''], ...APP_ST.map(s => [s, s, n(s), 't-' + stc(s)])].map(([f, l, c, cl]) =>
+    `<button class="tile ${cl}" data-f="${esc(f)}" aria-pressed="${filter === f}"><b>${c}</b><span>${esc(tt(l))}</span></button>`).join('');
+  const q = $('#q').value.trim().toLocaleLowerCase('tr');
+  const list = apps.filter(r => (filter === 'all' || r.status === filter) &&
+    (!q || [r.id, r.name, r.surname, r.region, r.role, r.email, r.areas].join(' ').toLocaleLowerCase('tr').includes(q)));
+  $('#rows').innerHTML = list.length ? list.map(r => `<button class="row" data-app="${esc(r.id)}">
+    <span class="cv" style="color:var(--pu);background:var(--pus)">${esc(((r.name || '?')[0] || '') + ((r.surname || '')[0] || ''))}</span>
+    <span><h3>${esc(r.name)} ${esc(r.surname)}</h3><span class="sub">${esc(tt(r.role))} · ${esc(r.region)}</span></span>
+    <span class="c3"><b>${esc(tt(r.hours))}</b> · ${esc(ttList(r.times))}<br><span class="sub">${tt('İstişare')}: ${esc(tt(r.meetings))}</span></span>
+    <span class="when">${fmtD(r.at)}</span>
+    <span class="st st-${esc(stc(r.status))}">${esc(tt(r.status))}</span></button>`).join('')
+    : `<div class="empty">${tt(apps.length ? 'Bu filtrede başvuru yok.' : 'Henüz başvuru gelmedi. Başvurular kullanıcı linkindeki “Bizimle çalışın” sekmesinden gelir.')}</div>`;
+}
+function openApp(id) {
+  const r = apps.find(x => x.id === id); if (!r) return; openId = id; kind = 'app'; rowLang = r.lang === 'en' ? 'en' : 'tr';
+  const row = (l, v) => v ? `<dt>${tt(l)}</dt><dd>${esc(v)}</dd>` : '';
+  $('#drawer').innerHTML = `<div class="dh"><div style="flex:1"><span class="st st-${esc(stc(r.status))}">${esc(tt(r.status))}</span><h2 id="dTitle" style="margin-top:8px">${esc(r.name)} ${esc(r.surname)}</h2><span class="muted small">${esc(r.id)} · ${fmtD(r.at)}</span></div><button class="x" id="dx" aria-label="Kapat">×</button></div>
+  <div class="db">
+    <dl>${row('E-posta', r.email)}${row('Telefon', r.phone)}${row('Bölge', r.region)}${row('Dil', rowLang === 'en' ? 'English' : 'Türkçe')}</dl>
+    <div class="blk" style="margin-top:0"><h3>${tt('Müsaitlik')}</h3><dl>${row('Günler', ttList(r.days))}${row('Saatler', ttList(r.times))}${row('Haftalık', tt(r.hours))}</dl></div>
+    <div class="blk"><h3>${tt('Geçmiş')}</h3><dl>${row('Rol', tt(r.role))}${row('Deneyim', r.background)}</dl></div>
+    <div class="blk"><h3>Kitap Okuyorum</h3><dl>${row('Kullanım', tt(r.usage))}${row('Hakimiyet', tt(r.skill))}${row('İstişareler', tt(r.meetings))}${row('Katkı alanları', ttList(r.areas))}${row('Not', r.note)}</dl></div>
+    ${r.feedback && r.status !== 'Yeni' ? `<div class="fb"><b>${tt('Son mesaj')}</b>${r.decidedAt ? ' · ' + fmtD(r.decidedAt) : ''}${r.mailedAt ? tt(' · e-posta gönderildi') : ''}<br>${esc(r.feedback)}</div>` : ''}
+    <div class="decide"><h3>${tt('Karar ver')}</h3>
+      <div class="pills" id="dSt" data-val="">${APP_ST.filter(s => s !== 'Yeni').map(s => `<button type="button" aria-pressed="false" data-v="${esc(s)}">${esc(tt(s))}</button>`).join('')}</div>
+      <label for="dFb" style="margin-top:14px">${tt('Başvurana mesaj')} <span class="opt">(${rowLang === 'en' ? 'English' : 'Türkçe'})</span></label>
+      <textarea id="dFb"></textarea>
+      <label class="toggle" style="margin-top:12px"><input type="checkbox" id="dMail" checked> ${L('Mesajı ' + esc(r.email) + ' adresine e-postayla gönder', 'Email this message to ' + esc(r.email))}</label>
+      <div id="dErr" style="margin-top:12px"></div>
+      <button class="btn pu" id="dSave" style="width:100%">${tt('Kararı kaydet')}</button>
+    </div>
+  </div>`;
+  $('#drawer').hidden = false; $('#scrim').hidden = false; $('#dx').focus();
+}
+$('#rows').onclick = e => { const b = e.target.closest('[data-id]'); if (b) return openD(b.dataset.id); const a = e.target.closest('[data-app]'); if (a) openApp(a.dataset.app); };
+function openD(id) {
+  const r = all.find(x => x.id === id); if (!r) return; openId = id; kind = 'req'; rowLang = r.lang === 'en' ? 'en' : 'tr';
+  const QK = rowLang === 'en' ? QUICK_EN : QUICK;
+  const files = (r.files || []).map(f => { const t = String(f.type).includes('pdf') ? 'PDF' : tt('RESİM');
+    return /^https:\/\//.test(f.url || '') ? `<a class="fl" href="${esc(f.url)}" target="_blank" rel="noopener"><i>${t}</i><span>${esc(f.name)}</span></a>` : `<span class="fl"><i>${t}</i><span>${esc(f.name)}</span></span>`; }).join('');
+  $('#drawer').innerHTML = `<div class="dh"><div style="flex:1"><span class="st st-${esc(r.status)}">${esc(tt(r.status))}</span><h2 id="dTitle" style="margin-top:8px">${esc(r.title)}</h2><span class="muted small">${esc(r.id)} · ${fmtD(r.at)}</span></div><button class="x" id="dx" aria-label="Kapat">×</button></div>
+  <div class="db">
+    <dl><dt>${tt('Yazar')}</dt><dd>${esc(r.author)}${r.pub ? ' · ' + esc(r.pub) : ''}</dd><dt>${tt('Yaş grubu')}</dt><dd>${esc(tt(r.age))}</dd>${r.isbn ? `<dt>ISBN</dt><dd>${esc(r.isbn)}</dd>` : ''}
+    <dt>${tt('Sorular')}</dt><dd>${tt(r.wantQ === 'Evet' ? 'Hazırlanması isteniyor' : 'İstenmiyor')}</dd>${r.note ? `<dt>${tt('Not')}</dt><dd>${esc(r.note)}</dd>` : ''}
+    <dt>${tt('Talep eden')}</dt><dd>${esc(r.name)} ${esc(r.surname)}</dd><dt>${tt('E-posta')}</dt><dd>${esc(r.email)}</dd><dt>${tt('Telefon')}</dt><dd>${esc(r.phone)}</dd>
+    <dt>${tt('Bölge')}</dt><dd>${esc(r.region)}</dd><dt>${tt('Kurum')}</dt><dd>${esc(tt(r.orgType))}${r.org ? ' · ' + esc(r.org) : ''}</dd>
+    <dt>${tt('Dil')}</dt><dd>${rowLang === 'en' ? 'English' : 'Türkçe'}</dd></dl>
+    <div class="files">${files || `<span class="muted">${tt('Dosya yok')}</span>`}</div>
+    ${r.feedback && r.status !== 'Bekliyor' ? `<div class="fb"><b>${tt('Son geri bildirim')}</b>${r.decidedAt ? ' · ' + fmtD(r.decidedAt) : ''}${r.mailedAt ? tt(' · e-posta gönderildi') : ''}<br>${esc(r.feedback)}</div>` : ''}
+    <div class="decide"><h3>${tt('Karar ver')}</h3>
+      <div class="pills" id="dSt" data-val="">${STATUSES.filter(s => s !== 'Bekliyor').map(s => `<button type="button" aria-pressed="false" data-v="${esc(s)}">${esc(tt(s))}</button>`).join('')}</div>
+      <label for="dFb" style="margin-top:14px">${tt('Talep edene mesaj')} <span class="opt">(${rowLang === 'en' ? 'English' : 'Türkçe'})</span></label>
+      <div class="chips">${QK.map((t, i) => `<button type="button" data-qk="${i}">${esc(t)}</button>`).join('')}</div>
+      <textarea id="dFb"></textarea>
+      <label class="toggle" style="margin-top:12px"><input type="checkbox" id="dMail" checked> ${L('Kararı ' + esc(r.email) + ' adresine e-postayla gönder', 'Email the decision to ' + esc(r.email))}</label>
+      <div id="dErr" style="margin-top:12px"></div>
+      <button class="btn pu" id="dSave" style="width:100%">${tt('Kararı kaydet')}</button>
+    </div>
+  </div>`;
+  $('#drawer').hidden = false; $('#scrim').hidden = false; $('#dx').focus();
+}
+function closeD() { $('#drawer').hidden = true; $('#scrim').hidden = true; openId = null; }
+$('#scrim').onclick = closeD;
+addEventListener('keydown', e => { if (e.key === 'Escape' && openId) closeD(); });
+$('#drawer').addEventListener('click', async e => {
+  if (e.target.closest('#dx')) return closeD();
+  const pill = e.target.closest('#dSt button');
+  if (pill) { const g = $('#dSt'); g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === pill)); g.dataset.val = pill.dataset.v;
+    const T = kind === 'app' ? (rowLang === 'en' ? APP_TPL_EN : APP_TPL) : (rowLang === 'en' ? TPL_EN : TPL);
+    const ta = $('#dFb'); if (!ta.value.trim() || [TPL, TPL_EN, APP_TPL, APP_TPL_EN].some(o => Object.values(o).includes(ta.value))) ta.value = T[pill.dataset.v] || ''; return; }
+  const qk = e.target.closest('[data-qk]');
+  if (qk) { const ta = $('#dFb'); ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, ' ') : '') + (rowLang === 'en' ? QUICK_EN : QUICK)[+qk.dataset.qk]; ta.focus(); return; }
+  if (e.target.closest('#dSave')) {
+    const st = $('#dSt').dataset.val, fb = $('#dFb').value.trim(), mail = $('#dMail').checked;
+    if (!st) return $('#dErr').innerHTML = `<div class="err">${tt('Önce bir karar seçin.')}</div>`;
+    if (kind === 'req' && st === 'Reddedildi' && fb.replace(TPL['Reddedildi'], '').replace(TPL_EN['Reddedildi'], '').trim().length < 6) return $('#dErr').innerHTML = `<div class="err">${tt('Ret için kısa bir sebep yazın.')}</div>`;
+    const b = $('#dSave'); b.disabled = true; b.textContent = tt('Kaydediliyor…');
+    try { const list = kind === 'app' ? apps : all; const r = await api(kind === 'app' ? 'adminDecideApp' : 'adminDecide', token, openId, st, fb, mail); const i = list.findIndex(x => x.id === r.id); if (i > -1) list[i] = Object.assign(list[i], r);
+      closeD(); render(); toast(mail ? 'Karar kaydedildi, e-posta gönderildi' : 'Karar kaydedildi'); }
+    catch (err) { if (/OTURUM_BITTI/.test(err.message)) { closeD(); ses(''); $('#dash').hidden = true; $('#login').hidden = false; $('#lErr').innerHTML = `<div class="err">${tt('Oturum süresi doldu, tekrar giriş yapın.')}</div>`; }
+      else { $('#dErr').innerHTML = `<div class="err">${esc(tt(err.message))}</div>`; b.disabled = false; b.textContent = tt('Kararı kaydet'); } }
+  }
+});
+/* ---------- language switch ---------- */
+const TXT = [];
+(function collect(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) { const k = n.nodeValue.trim(); if (k && EN[k] !== undefined && !n.parentElement.closest('script,style')) TXT.push([n, n.nodeValue, k]); }
+  document.querySelectorAll('[placeholder],[aria-label]').forEach(el => ['placeholder','aria-label'].forEach(a => { const v = el.getAttribute(a); if (v && EN[v] !== undefined) TXT.push([el, v, v, a]); }));
+})(document.body);
+const AR = {'ör. New Jersey, Houston, İstanbul':'e.g. New Jersey, Houston, Istanbul'};
+document.querySelectorAll('[placeholder]').forEach(el => { const v = el.getAttribute('placeholder'); if (AR[v]) TXT.push([el, v, v, 'placeholder', AR[v]]); });
+function setLang(l) {
+  LANG = l === 'en' ? 'en' : 'tr';
+  try { localStorage.setItem('ko-lang', LANG); } catch (e) {}
+  document.documentElement.lang = LANG;
+  for (const [n, orig, k, attr, alt] of TXT) {
+    const v = LANG === 'en' ? (alt || orig.replace(k, EN[k])) : orig;
+    if (attr) n.setAttribute(attr, v); else n.nodeValue = v;
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG));
+  document.title = PAGE === 'admin' ? L('Yönetim · Kitap Okuyorum', 'Admin · Kitap Okuyorum') : L('Kitap Öner · Kitap Okuyorum', 'Suggest a Book · Kitap Okuyorum');
+  if (!$('#form').hidden) go(step, true);
+  fErr(''); $('#wErr').innerHTML = ''; $('#lOut').innerHTML = '';
+  if (!$('#dash').hidden) { const o = openId, k = kind; render(); if (o) (k === 'app' ? openApp : openD)(o); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b && b.dataset.lang !== LANG) setLang(b.dataset.lang); });
+setLang(LANG);
+
+filter = 'all';
+if (PAGE === 'admin' && token) load();
+}
+</script>
+</body>
+</html>
